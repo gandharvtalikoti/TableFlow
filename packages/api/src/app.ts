@@ -7,7 +7,7 @@ import websocket from "@fastify/websocket";
 import { config } from "./config.js";
 import authPlugin from "./plugins/auth.js";
 import { registerRoutes } from "./routes/index.js";
-import { registerWebsocket } from "./websocket/index.js";
+import websocketRoutes from "./ws/server.js";
 import { AppError, type ErrorCode } from "./lib/errors.js";
 import { closeDb } from "./lib/db.js";
 import { closeRedis } from "./lib/redis.js";
@@ -94,7 +94,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   // --- Realtime + feature routes ---
   await app.register(websocket);
   await app.register(registerRoutes);
-  await app.register(registerWebsocket);
+  await app.register(websocketRoutes);
 
   return app;
 }

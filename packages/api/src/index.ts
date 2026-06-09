@@ -1,8 +1,12 @@
 import { buildApp } from "./app.js";
 import { config } from "./config.js";
+import { startReceiptWorker } from "./workers/receiptWorker.js";
 
 async function main(): Promise<void> {
   const app = await buildApp();
+
+  // Start the background receipt-email worker alongside the HTTP server.
+  const receiptWorker = startReceiptWorker(app.log);
 
   let shuttingDown = false;
   const shutdown = async (signal: string): Promise<void> => {
@@ -10,6 +14,7 @@ async function main(): Promise<void> {
     shuttingDown = true;
     app.log.info({ signal }, "shutting down");
     try {
+      await receiptWorker.stop();
       await app.close(); // triggers onClose hooks (db + redis)
       process.exit(0);
     } catch (err) {

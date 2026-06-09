@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync, FastifySchema } from "fastify";
 import { query, queryOne } from "../lib/db.js";
-import { redis, pub } from "../lib/redis.js";
+import { redis } from "../lib/redis.js";
+import { broadcast, channels } from "../lib/events.js";
 import { AppError } from "../lib/errors.js";
 import { ok } from "../types/index.js";
 
@@ -19,7 +20,6 @@ type Availability = (typeof AVAILABILITY)[number];
 
 const MENU_CACHE_TTL_SECONDS = 30;
 const menuCacheKey = (outletId: string) => `menu:${outletId}`;
-const availabilityChannel = (outletId: string) => `avail:${outletId}`;
 
 async function invalidateMenuCache(outletId: string): Promise<void> {
   await redis.del(menuCacheKey(outletId));
@@ -439,10 +439,11 @@ const menuRoutes: FastifyPluginAsync = async (app) => {
       );
       if (!updated) throw AppError.notFound("Menu item not found");
 
-      await pub.publish(
-        availabilityChannel(outletId),
-        JSON.stringify({ type: "AVAILABILITY_CHANGE", itemId, availability }),
-      );
+      await broadcast(channels.outlet(outletId), {
+        type: "AVAILABILITY_CHANGE",
+        itemId,
+        availability,
+      });
       await invalidateMenuCache(outletId);
       return ok({ item: toFullItem(updated) });
     },

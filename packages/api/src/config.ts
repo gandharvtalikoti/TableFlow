@@ -45,4 +45,8 @@ export const config = {
     process.env.ADMIN_SECRET,
     isProd ? undefined : "dev-insecure-admin-secret-change-me",
   ),
+
+  // Email (Resend). Optional: if unset, the receipt worker logs and skips sending.
+  resendApiKey: process.env.RESEND_API_KEY,
+  receiptFromEmail: process.env.RECEIPT_FROM_EMAIL ?? "TableFlow <receipts@tableflow.local>",
 } as const;
