@@ -19,6 +19,7 @@
     "@fastify/sensible": "^5.6.0",
     "@fastify/websocket": "^10.0.1",
     "@tableflow/shared": "workspace:*",
+    "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.5",
     "fastify": "^4.28.1",
     "fastify-plugin": "^4.5.1",
@@ -27,6 +28,7 @@
     "resend": "^4.0.0"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20.14.0",
     "@types/pg": "^8.11.6",
     "pino-pretty": "^11.2.1",

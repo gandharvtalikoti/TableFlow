@@ -77,4 +77,18 @@ VALUES
    'Sweet Lassi', 'Chilled sweetened yoghurt drink', 110.00, true, 'available', 2)
 ON CONFLICT (id) DO NOTHING;
 
+-- ---- Manager login (owner) --------------------------------------------------
+-- email: manager@spicegarden.test   password: tableflow123
+INSERT INTO managers (id, tenant_id, name, email, password_hash, role, outlet_ids)
+VALUES (
+  'f0000000-0000-0000-0000-000000000001',
+  '11111111-1111-1111-1111-111111111111',
+  'Asha Rao',
+  'manager@spicegarden.test',
+  '$2a$10$8Tf4HVxsX6/C7SjC497h1.cHe9S7SxMMKn/iPHzq4F1.HPdtlx4Ee',
+  'owner',
+  ARRAY['22222222-2222-2222-2222-222222222222']::uuid[]
+)
+ON CONFLICT (id) DO NOTHING;
+
 COMMIT;
