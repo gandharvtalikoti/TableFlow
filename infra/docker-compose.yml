@@ -1,0 +1,106 @@
+name: tableflow
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tableflow
+      POSTGRES_PASSWORD: tableflow
+      POSTGRES_DB: tableflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tableflow -d tableflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        WORKSPACE: "@tableflow/api"
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      API_PORT: "4000"
+      API_HOST: 0.0.0.0
+      DATABASE_URL: postgres://tableflow:tableflow@postgres:5432/tableflow
+      REDIS_URL: redis://redis:6379
+      CLIENT_ORIGINS: http://localhost:3000,http://localhost:3001,http://localhost:3002
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  customer-app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        WORKSPACE: "@tableflow/customer-app"
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_PUBLIC_WS_URL: ws://localhost:4000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+  manager-app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        WORKSPACE: "@tableflow/manager-app"
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_PUBLIC_WS_URL: ws://localhost:4000
+    ports:
+      - "3001:3001"
+    depends_on:
+      - api
+
+  admin-panel:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        WORKSPACE: "@tableflow/admin-panel"
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_PUBLIC_WS_URL: ws://localhost:4000
+    ports:
+      - "3002:3002"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  redisdata:

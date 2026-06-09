@@ -1,0 +1,30 @@
+{
+  "name": "tableflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TableFlow — multi-tenant restaurant QR ordering SaaS (monorepo)",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "clean": "pnpm -r clean && rimraf node_modules",
+    "dev:customer": "pnpm --filter @tableflow/customer-app dev",
+    "dev:manager": "pnpm --filter @tableflow/manager-app dev",
+    "dev:admin": "pnpm --filter @tableflow/admin-panel dev",
+    "dev:api": "pnpm --filter @tableflow/api dev",
+    "db:migrate": "pnpm --filter @tableflow/db migrate",
+    "docker:up": "docker compose -f infra/docker-compose.yml up -d",
+    "docker:down": "docker compose -f infra/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "rimraf": "^5.0.7",
+    "typescript": "^5.4.5"
+  }
+}

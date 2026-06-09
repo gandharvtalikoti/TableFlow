@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand: #f97316;
+}
+
+body {
+  @apply bg-white text-neutral-900 antialiased;
+}
