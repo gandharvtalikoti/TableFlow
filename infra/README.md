@@ -4,32 +4,36 @@ Local development infrastructure for TableFlow.
 
 ## docker-compose.yml
 
-Brings up the full local stack:
+Runs the local **datastores** only. The apps and API run on the host (`make dev` / `pnpm dev`)
+and connect to these containers.
 
-| Service       | Image / build         | Port |
-| ------------- | --------------------- | ---- |
-| postgres      | postgres:16-alpine    | 5432 |
-| redis         | redis:7-alpine        | 6379 |
-| api           | repo `Dockerfile`     | 4000 |
-| customer-app  | repo `Dockerfile`     | 3000 |
-| manager-app   | repo `Dockerfile`     | 3001 |
-| admin-panel   | repo `Dockerfile`     | 3002 |
+| Service  | Image            | Port | Credentials                          |
+| -------- | ---------------- | ---- | ------------------------------------ |
+| postgres | postgres:15-alpine | 5432 | user `tableflow` / pass `localdev`, db `tableflow_dev` |
+| redis    | redis:7-alpine     | 6379 | —                                    |
 
-The `api` and app services share the repo-root `Dockerfile`, selecting their workspace through the
-`WORKSPACE` build arg (a pnpm filter). Postgres and Redis have healthchecks; the app/api services
-wait on them.
+Both services have healthchecks. Data persists in the `pgdata` / `redisdata` named volumes.
 
 ## Usage
 
 ```bash
 # from the repo root
-pnpm docker:up      # docker compose -f infra/docker-compose.yml up -d
-pnpm docker:down
+make up                                          # or:
+docker compose -f infra/docker-compose.yml up -d --wait
 
-# or directly
-docker compose -f infra/docker-compose.yml up -d --build
+make down                                         # or:
+docker compose -f infra/docker-compose.yml down
+
+# wipe data volumes too
+docker compose -f infra/docker-compose.yml down -v
 ```
 
-> For day-to-day work you may prefer running just the datastores in Docker
-> (`docker compose -f infra/docker-compose.yml up -d postgres redis`) and the
-> apps/api on the host with `pnpm dev`.
+Apps/API point at these services via:
+
+```
+DATABASE_URL=postgres://tableflow:localdev@localhost:5432/tableflow_dev
+REDIS_URL=redis://localhost:6379
+```
+
+> A repo-root `Dockerfile` exists for containerizing a workspace (e.g. for production builds);
+> it is intentionally **not** wired into this compose file, which is datastores-only for local dev.
