@@ -104,14 +104,18 @@ export default function TrackingPage({
     if (session) void loadOrders(session);
   }, [session, loadOrders]);
 
-  useSessionSocket(session?.sessionId ?? null, session?.sessionToken ?? null, {
-    onOrderStatus: (orderId, status) => {
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+  const { connected } = useSessionSocket(
+    session?.sessionId ?? null,
+    session?.sessionToken ?? null,
+    {
+      onOrderStatus: (orderId, status) => {
+        setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+      },
+      onReconnect: () => {
+        if (session) void loadOrders(session); // a queued order may now exist
+      },
     },
-    onReconnect: () => {
-      if (session) void loadOrders(session);
-    },
-  });
+  );
 
   async function handleRequestBill() {
     if (!session) return;
@@ -137,16 +141,26 @@ export default function TrackingPage({
 
   return (
     <main className="min-h-[100dvh] bg-neutral-50 pb-32">
-      <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white px-4 py-3">
-        <h1 className="text-base font-bold text-neutral-900">Your orders</h1>
-        <p className="text-xs text-neutral-500">
-          {session.restaurantName} · Table {session.tableNumber}
-        </p>
+      <header className="sticky top-0 z-20 border-b border-neutral-200 bg-white">
+        <div className="px-4 py-3">
+          <h1 className="text-base font-bold text-neutral-900">Your orders</h1>
+          <p className="text-xs text-neutral-500">
+            {session.restaurantName} · Table {session.tableNumber}
+          </p>
+        </div>
+        {!connected && (
+          <div className="bg-neutral-100 py-1 text-center text-[11px] text-neutral-500">
+            Live updates paused — reconnecting…
+          </div>
+        )}
       </header>
 
       <div className="space-y-4 px-4 py-4">
         {orders.length === 0 && (
-          <p className="py-16 text-center text-sm text-neutral-500">No orders yet.</p>
+          <div className="flex flex-col items-center py-20 text-center">
+            <span className="text-4xl">🧾</span>
+            <p className="mt-3 text-sm text-neutral-500">Your orders will appear here.</p>
+          </div>
         )}
         {orders.map((order) => (
           <div key={order.id} className="rounded-xl border border-neutral-200 bg-white p-4">

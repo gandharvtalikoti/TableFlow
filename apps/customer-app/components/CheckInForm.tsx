@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { startSession, ApiError } from "../lib/api";
-import { saveSession } from "../lib/session";
+import { saveSession, markCheckinStart } from "../lib/session";
 import { useToast } from "../context/ToastContext";
 import { Spinner } from "./Spinner";
 
@@ -66,6 +66,7 @@ export function CheckInForm({ outletSlug, tableToken, restaurantName, logoUrl }:
         logoUrl,
         tableNumber: data.tableNumber,
       });
+      markCheckinStart(tableToken); // TTI: QR check-in → menu visible
       router.replace(`/${outletSlug}/${tableToken}/menu`);
     } catch (err) {
       const message =

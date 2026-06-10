@@ -2,6 +2,7 @@
 
 import { ToastProvider } from "../../../context/ToastContext";
 import { CartProvider } from "../../../context/CartContext";
+import { OfflineManager } from "../../../components/OfflineManager";
 
 export default function SessionLayout({
   children,
@@ -12,7 +13,10 @@ export default function SessionLayout({
 }) {
   return (
     <ToastProvider>
-      <CartProvider token={params.tableToken}>{children}</CartProvider>
+      <CartProvider token={params.tableToken}>
+        <OfflineManager outletSlug={params.outletSlug} tableToken={params.tableToken} />
+        {children}
+      </CartProvider>
     </ToastProvider>
   );
 }

@@ -22,12 +22,30 @@ interface Envelope<T> {
   code?: string;
 }
 
+/** Abort any request that takes longer than this. */
+const REQUEST_TIMEOUT_MS = 10_000;
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    cache: "no-store",
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      cache: "no-store",
+      ...init,
+      signal: controller.signal,
+      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw new ApiError("This is taking longer than usual. Please try again.", 408, "TIMEOUT");
+    }
+    throw new ApiError("Network error — please check your connection.", 0, "NETWORK");
+  } finally {
+    clearTimeout(timer);
+  }
+
   let body: Envelope<T> | null = null;
   try {
     body = (await res.json()) as Envelope<T>;

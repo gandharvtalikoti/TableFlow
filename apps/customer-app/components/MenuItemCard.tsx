@@ -5,6 +5,7 @@ import type { MenuItemView } from "../lib/api";
 import { formatINR } from "../lib/format";
 import { useCart } from "../context/CartContext";
 import { QuantityStepper } from "./QuantityStepper";
+import { LazyImage } from "./LazyImage";
 
 /** Green (veg) / red (non-veg) Indian food indicator. */
 function VegDot({ isVeg }: { isVeg: boolean | null }) {
@@ -72,20 +73,10 @@ export function MenuItemCard({ item }: { item: MenuItemView }) {
 
       {/* Image + add control */}
       <div className="flex w-[84px] shrink-0 flex-col items-center gap-2">
-        <div className="relative h-[60px] w-[60px] overflow-hidden rounded-lg bg-neutral-100">
-          {item.image_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={item.image_url}
-              alt={item.name}
-              width={60}
-              height={60}
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
-          )}
+        <div className="relative h-[60px] w-[60px]">
+          <LazyImage src={item.image_url} alt={item.name} className="h-[60px] w-[60px] rounded-lg" />
           {soldOut && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/70 text-[10px] font-semibold uppercase text-neutral-600">
+            <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-white/70 text-[10px] font-semibold uppercase text-neutral-600">
               Sold out
             </div>
           )}

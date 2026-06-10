@@ -9,11 +9,13 @@ import {
   ApiError,
   type MenuItemView,
 } from "../../../../lib/api";
-import { loadSession, type SessionInfo } from "../../../../lib/session";
+import { loadSession, saveQueuedOrder, type SessionInfo } from "../../../../lib/session";
 import { formatINR } from "../../../../lib/format";
 import { useCart } from "../../../../context/CartContext";
 import { useToast } from "../../../../context/ToastContext";
+import { useOnlineStatus } from "../../../../hooks/useOnlineStatus";
 import { QuantityStepper } from "../../../../components/QuantityStepper";
+import { LazyImage } from "../../../../components/LazyImage";
 import { Spinner } from "../../../../components/Spinner";
 
 export default function CartPage({
@@ -26,11 +28,13 @@ export default function CartPage({
   const toast = useToast();
   const base = `/${outletSlug}/${tableToken}`;
 
-  const { cart, add, setQuantity, remove } = useCart();
+  const { cart, add, setQuantity, remove, clear } = useCart();
+  const online = useOnlineStatus();
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [lookup, setLookup] = useState<Map<string, MenuItemView>>(new Map());
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [queued, setQueued] = useState(false);
   const [flagged, setFlagged] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -70,15 +74,30 @@ export default function CartPage({
 
   async function handlePlaceOrder() {
     if (!session || entries.length === 0) return;
+    const items = entries.map((e) => ({
+      menuItemId: e.id,
+      quantity: e.line.quantity,
+      notes: e.line.notes || undefined,
+    }));
+
+    // Offline at submit time: queue locally; OfflineManager flushes on reconnect.
+    if (!online) {
+      saveQueuedOrder(tableToken, {
+        sessionId: session.sessionId,
+        sessionToken: session.sessionToken,
+        items,
+        queuedAt: Date.now(),
+      });
+      setQueued(true);
+      toast("You're offline — your order is saved and will be placed when you reconnect.", "info");
+      return;
+    }
+
     setSubmitting(true);
     setFlagged(new Set());
     try {
-      const items = entries.map((e) => ({
-        menuItemId: e.id,
-        quantity: e.line.quantity,
-        notes: e.line.notes || undefined,
-      }));
       await placeOrder(session.sessionId, session.sessionToken, items);
+      clear();
       router.replace(`${base}/tracking`);
     } catch (err) {
       if (err instanceof ApiError && err.code === "ITEM_UNAVAILABLE") {
@@ -150,17 +169,11 @@ export default function CartPage({
                   flagged.has(id) ? "rounded-lg bg-red-50 ring-1 ring-red-300" : ""
                 }`}
               >
-                <div className="h-[56px] w-[56px] shrink-0 overflow-hidden rounded-lg bg-neutral-100">
-                  {item.image_url && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.image_url}
-                      alt={item.name}
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  )}
-                </div>
+                <LazyImage
+                  src={item.image_url}
+                  alt={item.name}
+                  className="h-[56px] w-[56px] shrink-0 rounded-lg"
+                />
                 <div className="min-w-0 flex-1">
                   <p className="text-[15px] font-semibold text-neutral-900">{item.name}</p>
                   {line.notes && <p className="text-xs text-neutral-500">Note: {line.notes}</p>}
@@ -200,13 +213,24 @@ export default function CartPage({
 
       {entries.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 space-y-2 border-t border-neutral-200 bg-white p-4">
+          {queued && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-center text-sm font-medium text-amber-700">
+              Order queued — it&apos;ll be placed automatically when you reconnect.
+            </p>
+          )}
           <button
             type="button"
             onClick={handlePlaceOrder}
-            disabled={submitting}
+            disabled={submitting || queued}
             className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand text-base font-semibold text-white disabled:opacity-70"
           >
-            {submitting ? <Spinner /> : `Place Order · ${formatINR(subtotal)}`}
+            {submitting ? (
+              <Spinner />
+            ) : queued ? (
+              "Waiting for connection…"
+            ) : (
+              `Place Order · ${formatINR(subtotal)}`
+            )}
           </button>
           <Link
             href={`${base}/menu`}
