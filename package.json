@@ -13,6 +13,8 @@
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:coverage": "pnpm -r test:coverage",
     "clean": "pnpm -r clean && rimraf node_modules",
     "dev:customer": "pnpm --filter @tableflow/customer-app dev",
     "dev:manager": "pnpm --filter @tableflow/manager-app dev",

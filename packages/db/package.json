@@ -11,6 +11,9 @@
   "scripts": {
     "migrate": "tsx src/migrate.ts",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage --passWithNoTests",
     "clean": "rimraf dist *.tsbuildinfo"
   },
   "dependencies": {
@@ -19,8 +22,10 @@
   },
   "devDependencies": {
     "@types/pg": "^8.11.6",
+    "@vitest/coverage-v8": "^2.1.8",
     "dotenv": "^16.4.5",
     "tsx": "^4.16.2",
-    "typescript": "^5.4.5"
+    "typescript": "^5.4.5",
+    "vitest": "^2.1.8"
   }
 }
